@@ -65,10 +65,31 @@ export default function Home() {
           permissionError={permissionError}
           onBegin={async () => {
             setPermissionError(null);
+
+            // iOS Safari requires the orientation permission request to be
+            // initiated synchronously from a user gesture — i.e. before any
+            // `await`. So we kick off that promise *first*, then handle camera.
+            const Cls = DeviceOrientationEvent as IOSDeviceOrientationEvent;
+            const orientPromise =
+              typeof Cls.requestPermission === "function"
+                ? Cls.requestPermission()
+                : null;
+
             try {
+              // Now camera (also gesture-bound, but more lenient).
               await requestCameraPermission();
-              const needsOrient = await requestOrientationPermission();
-              setNeedsOrientationPermission(needsOrient);
+
+              // Settle the orientation permission result.
+              if (orientPromise) {
+                const result = await orientPromise;
+                if (result !== "granted") {
+                  throw new Error(
+                    "Motion access denied — the trace can't stay anchored without it."
+                  );
+                }
+                setNeedsOrientationPermission(true);
+              }
+
               setStage("outline");
             } catch (e) {
               setPermissionError(
@@ -162,6 +183,10 @@ export default function Home() {
 
 // --- Permissions -----------------------------------------------------------
 
+type IOSDeviceOrientationEvent = typeof DeviceOrientationEvent & {
+  requestPermission?: () => Promise<"granted" | "denied">;
+};
+
 async function requestCameraPermission(): Promise<void> {
   // Just a permission probe — actual stream is acquired in CameraView.
   const stream = await navigator.mediaDevices.getUserMedia({
@@ -170,22 +195,6 @@ async function requestCameraPermission(): Promise<void> {
   });
   // Release immediately; CameraView will request again.
   stream.getTracks().forEach((t) => t.stop());
-}
-
-async function requestOrientationPermission(): Promise<boolean> {
-  // iOS 13+ requires explicit permission via a user gesture.
-  type IOSDeviceOrientationEvent = typeof DeviceOrientationEvent & {
-    requestPermission?: () => Promise<"granted" | "denied">;
-  };
-  const Cls = DeviceOrientationEvent as IOSDeviceOrientationEvent;
-  if (typeof Cls.requestPermission === "function") {
-    const result = await Cls.requestPermission();
-    if (result !== "granted") {
-      throw new Error("Orientation permission denied");
-    }
-    return true;
-  }
-  return false;
 }
 
 // --- Intro ----------------------------------------------------------------
