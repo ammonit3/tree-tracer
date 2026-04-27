@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0a0a0a;
+  --fg: #f5f5f4;
+  --accent: #a3e635;
+  --muted: rgba(255, 255, 255, 0.6);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: ui-sans-serif, system-ui, -apple-system, "SF Pro Text",
+    "Segoe UI", sans-serif;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+body {
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Disable iOS text-size autoscaling and double-tap zoom */
+* {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
